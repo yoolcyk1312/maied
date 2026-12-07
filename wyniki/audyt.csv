@@ -1,0 +1,21 @@
+,wartość
+rekordy,1161
+kolumny,24
+uczniowie,18
+początek,2025-10-01
+koniec,2026-10-26
+braki,0
+błędne daty,0
+duplikaty wierszy,0
+powtórzone identyfikatory,0
+powtórzone pary uczeń–dzień,0
+oceny poza skalą,0
+niespójne liczby zadań,0
+niespójne udziały zadań,0
+niespójne średnie kontroli,0
+błędne etykiety,0
+błędne wartości odstępu,0
+porównane odstępy z datami,1143
+odstępy niezgodne z datami,0
+przerwy powyżej 30 dni,18
+liczba wyników kontroli z obiema etykietami,13

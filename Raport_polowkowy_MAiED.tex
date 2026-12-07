@@ -1,0 +1,247 @@
+\documentclass[12pt,a4paper,twoside]{article}
+\usepackage{fontspec}
+\IfFontExistsTF{Times New Roman}{\setmainfont{Times New Roman}}{\setmainfont{Liberation Serif}}
+\usepackage{babel}
+\babelprovide[main,import]{polish}
+\usepackage{amsmath,graphicx,booktabs,tabularx,array,xcolor,hyperref,fancyhdr,titlesec,indentfirst,longtable,enumitem}
+\usepackage[margin=25mm,bindingoffset=5mm]{geometry}
+\definecolor{accent}{HTML}{263D50}
+\definecolor{ink}{HTML}{242230}
+\hypersetup{colorlinks=true,linkcolor=accent,pdftitle={Raport połówkowy MAiED}}
+\setlength{\parindent}{7mm}
+\setlength{\parskip}{0pt}
+\setlength{\headheight}{14pt}
+\emergencystretch=2em
+\pagestyle{fancy}
+\fancyhf{}
+\fancyfoot[LE,RO]{\small\thepage}
+\renewcommand{\headrulewidth}{0pt}
+\renewcommand{\footrulewidth}{0pt}
+\newcommand{\field}[1]{\texttt{\detokenize{#1}}}
+\setlist{topsep=3pt,itemsep=2pt,parsep=0pt}
+\raggedbottom
+\titleformat{\section}{\normalfont\fontsize{14}{16}\selectfont\bfseries}{\thesection.}{.55em}{}
+\titleformat{\subsection}{\normalfont\fontsize{13}{15}\selectfont\bfseries}{\thesubsection.}{.55em}{}
+\titlespacing{\section}{0pt}{10pt}{4pt}
+\titlespacing{\subsection}{0pt}{8pt}{3pt}
+\newlength{\objectspacing}
+\setlength{\objectspacing}{10pt}
+\begin{document}
+
+\begin{titlepage}
+\centering
+{\Large\bfseries Politechnika Wrocławska\par}
+\vspace{8mm}
+{\large Metody analizy i eksploracji danych\par}
+\vfill
+{\Large\bfseries Raport połówkowy\par}
+\vspace{5mm}
+{\LARGE\bfseries Modelowanie i predykcja efektów\\ indywidualnych zajęć edukacyjnych\par}
+\vspace{12mm}
+\begin{tabular}{lc}
+\toprule
+Imię i nazwisko & Numer albumu \\
+\midrule
+Julia Budziszewska & 267769 \\
+Stanisław Krupa & 254977 \\
+Natalia Polańska & 272567 \\
+\bottomrule
+\end{tabular}
+\vspace{10mm}
+
+Prowadzący dr inż. Marcin Ochman
+
+Semestr zimowy 2026/2027
+\vfill
+Wrocław 2026
+\end{titlepage}
+
+\section*{Streszczenie}
+Przedmiotem projektu jest prognozowanie wyniku późniejszej kontroli wiedzy na podstawie danych dostępnych po indywidualnej lekcji online. Wykorzystano autorską bazę obejmującą 1161 lekcji 18 uczniów i 24 pola źródłowe. Przeprowadzono audyt spójności danych, analizę rozkładów i korelacji rang oraz ocenę regresji grzbietowej z 15 predyktorami. W pięcioczęściowej walidacji grupowej średni błąd bezwzględny wyniósł 0,453 pkt wobec 0,682 pkt dla modelu odniesienia. Najsilniejszą korelację z wynikiem kontroli odnotowano dla udziału poprawnych samodzielnych rozwiązań. Wstępne porównanie pokazało niewielki i zmienny wkład samoocen w jakość predykcji. Wyniki opisują zależności w badanej próbie i generalizację między uczniami w obrębie dostępnych danych.
+
+\noindent\textbf{Słowa kluczowe} — eksploracja danych edukacyjnych, regresja grzbietowa, walidacja grupowa, korelacja Spearmana.
+\tableofcontents
+\clearpage
+\section{Cel i zakres analizy}
+Zgodnie z konspektem zespołu [2] i zakresem raportu połówkowego [3] celem projektu jest ocena, w jakim stopniu informacje dostępne po lekcji pozwalają przewidzieć wynik późniejszej kontroli wiedzy u ucznia, którego lekcji model nie widział w trakcie uczenia. Jednostką analizy jest pojedyncza lekcja z przypisanym wynikiem kontroli. Wynik liczbowy jest średnią trzech ocen dotyczących teorii, wzorów i zadań, każdej w skali od 0 do 4.
+
+Podstawą analizy jest \textbf{autorska baza danych z rzeczywistych indywidualnych zajęć edukacyjnych}, opracowana przez Julię Budziszewską na podstawie zapisów lekcji i późniejszych kontroli wiedzy [1]. Analiza obejmuje 1161 lekcji 18 uczniów z okresu od 1 października 2025 r. do 26 października 2026 r. Baza zawiera 24 kolumny, z których 15 wykorzystano jako predyktory. Obserwacje tego samego ucznia powtarzają się, dlatego identyfikator ucznia służy do grupowania podziałów walidacyjnych.
+
+Prognoza dotyczy wyniku kontroli po konkretnej lekcji. Może zatem pomóc ustalić, które zapisy z zajęć niosą informację o późniejszym opanowaniu materiału i gdzie wynik modelu wymaga dodatkowej weryfikacji. W analizie rozróżniono trzy perspektywy opisu lekcji: oceny wystawiane przez nauczyciela, samoocenę ucznia oraz mierniki wykonania zadań. Pozwala to zestawić ocenę przebiegu lekcji z obserwowalnym wynikiem pracy ucznia.
+
+\subsection{Pytania badawcze i kryteria oceny}
+Przyjęto cztery hipotezy z konspektu zespołu. H1 dotyczy związku samodzielnej pracy z późniejszym wynikiem. Oceniono go na podstawie kierunku i wielkości korelacji dla udziału poprawnych samodzielnych rozwiązań oraz oceny samodzielności nauczyciela. H2 dotyczy wartości informacyjnej samooceny. Oceniono jej związek z kontrolą, a przyrost jakości prognozy zmierzono porównując modele na identycznych podziałach. H3 przewiduje możliwość ograniczenia wymiaru opisu lekcji ze względu na współzależność cech. H4 dotyczy stabilności znaczenia cech przy zmianie modelu i grupy testowej. Ocena H3 i H4 na tym etapie obejmuje opis współzależności jako podstawę późniejszego porównania.
+
+\subsection{Jednostka obserwacji i moment prognozy}
+Każdy wiersz reprezentuje lekcję powiązaną z późniejszym pomiarem. Wielokrotne obserwacje tego samego ucznia opisują jego historię pracy i tworzą grupę o wspólnych cechach. Model otrzymuje obserwacje nauczyciela, samooceny zebrane bezpośrednio po lekcji oraz liczbowe informacje o rozwiązanych zadaniach. Zmienna objaśniana staje się dostępna po pomiarze kontrolnym. Taka kolejność wyznacza granicę między informacją używaną do prognozy a informacją służącą do jej oceny. W tym etapie wykorzystano tabelę lekcji. Ankiety uczniów i rodziców wykraczają poza ustalony zestaw predyktorów.
+
+\section{Kontrola jakości danych}
+Sprawdzono kompletność wartości, poprawność dat, unikalność identyfikatorów i par uczeń–data oraz zakres ocen. We wszystkich tych kontrolach liczba wykrytych niezgodności wyniosła zero. Wszystkie 1143 odstępy możliwe do odtworzenia z dat były zgodne z zapisem. Dla 18 pierwszych lekcji uczniów wcześniejsza data znajduje się poza wycinkiem danych. W każdym rekordzie liczba poprawnych samodzielnych rozwiązań mieściła się w granicach od zera do liczby wszystkich zadań. Udziały samodzielnych rozwiązań i średnie ocen z kontroli były zgodne z obliczeniami z pól składowych przy tolerancji zaokrąglenia 0,005. Audyt sprawdza poprawność pól i ich wzajemną spójność. Informacja o pochodzeniu danych opiera się na opisie bazy przez autorkę.
+
+Etykieta \field{target_effect_maintained} przyjmuje 841 wartości 1 i 320 wartości 0. Na każdym z 13 poziomów średniej kontroli zaobserwowano obie etykiety. Oznacza to, że prosty próg na średniej kontroli nie odtwarza istniejącej etykiety. Do pierwszego modelu wybrano zweryfikowany rachunkowo wynik liczbowy.
+
+Kontrola pól pochodnych miała dwa odrębne cele. Zgodność średniej kontroli z trzema ocenami składowymi uzasadnia użycie średniej jako zmiennej objaśnianej. Kontrola udziału samodzielnych rozwiązań potwierdza zgodność zapisu z liczebnościami, a w modelu udział obliczono ponownie z tych liczebności. Sprawdzono w ten sposób wewnętrzną spójność zapisu. Porównywalność ocen między uczniami nadal zależy od sposobu prowadzenia kontroli i stosowania skali.
+
+\subsection{Przygotowanie pól pochodnych}
+Udział samodzielnych rozwiązań obliczono ze stosunku liczby poprawnych rozwiązań do liczby wszystkich zadań. Program porównał tę wartość z udziałem zapisanym w eksporcie, uwzględniając zaokrąglenie do dwóch miejsc. Do analizy wykorzystano iloraz wyznaczony ponownie z liczebności. Średnią kontroli zweryfikowano przez obliczenie średniej z ocen teorii, wzorów i rozwiązywania zadań, zachowując jako cel modelu wartość zapisaną w pliku. Zbiór spełnia progi z materiałów kursu zarówno pod względem liczby wierszy, jak i liczby zmiennych.
+
+\section{Słownik zmiennych i statystyki opisowe}
+W tabeli~1 podano znaczenie i sposób kodowania zmiennych źródłowych.
+\begingroup\fontsize{10}{12}\selectfont
+\setlength{\LTpre}{10pt}\setlength{\LTpost}{10pt}
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{.49\linewidth}p{.46\linewidth}@{}}
+\multicolumn{2}{c}{Tabela 1. Słownik zmiennych źródłowych.} \\
+\toprule
+Pole źródłowe & Znaczenie i kodowanie \\
+\midrule
+\endfirsthead
+\toprule
+Pole źródłowe & Znaczenie i kodowanie \\
+\midrule
+\endhead
+\field{record_id}, \field{student_id} & Identyfikatory rekordu i ucznia. Audyt i grupowanie walidacji. \\
+\addlinespace
+\field{date}, \field{days_since_last_lesson} & Data lekcji (dzień.miesiąc.rok) i całkowita liczba dni od poprzedniej lekcji. \\
+\addlinespace
+\field{homework_score} & Ocena pracy domowej, od 0 do 4. \\
+\addlinespace
+\field{teacher_focus}, \field{teacher_understanding}, \field{teacher_activity}, \field{teacher_engagement}, \field{teacher_independence}, \field{teacher_lesson_effect} & Oceny nauczyciela dotyczące skupienia, zrozumienia, aktywności, zaangażowania, samodzielności i efektu lekcji. Skala porządkowa 0–4. \\
+\addlinespace
+\field{total_tasks}, \field{independent_correct_tasks}, \field{independent_task_rate} & Liczba wszystkich zadań, liczba poprawnych samodzielnych rozwiązań oraz ich udział od 0 do 1. \\
+\addlinespace
+\field{student_understanding}, \field{student_satisfaction}, \field{student_readiness}, \field{student_energy}, \field{student_memory} & Samooceny zrozumienia, satysfakcji, gotowości, energii i zapamiętania. Skala porządkowa 0–4. \\
+\addlinespace
+\field{control_theory}, \field{control_formulas}, \field{control_tasks} & Późniejsze oceny kontroli wiedzy i umiejętności. Skala 0–4. \\
+\addlinespace
+\field{control_average}, \field{target_effect_maintained} & Średnia ocen kontroli (cel regresji) i osobna etykieta binarna utrzymania efektu. \\
+\bottomrule
+\end{longtable}
+\endgroup
+
+\subsection{Rozkłady i obserwacje odstające}
+Średni wynik kontroli wyniósł 3,014 pkt, a odchylenie standardowe 0,837 pkt. Na lekcji wykonywano średnio 16,09 zadań (zakres 7–22). Średnia z udziałów poprawnych samodzielnych rozwiązań wyniosła 83,3\%. Każda lekcja miała taką samą wagę w tej średniej. Maksymalny wynik kontroli uzyskano po 210 lekcjach (18,1\%). Mediany ocen nauczyciela wynosiły 3 lub 4, a samoocen ucznia 3.
+
+Mediana odstępu od poprzedniej lekcji wyniosła 3 dni, a średnia 5,31 dnia. W 18 rekordach odstęp przekraczał 30 dni i sięgał 155 dni. Długie przerwy pozostawiono w analizie jako część zaobserwowanego zakresu zmiennej.
+
+\subsection{Interpretacja rozkładów}
+Wynik kontroli ma 13 poziomów wynikających z uśredniania trzech ocen całkowitych. Kwartyle zapisanej średniej wynoszą 2,67 i 3,67 pkt, a mediana 3,00 pkt. Udział wyników maksymalnych wskazuje na skupienie części obserwacji przy górnym krańcu skali. Dwie lekcje o identycznym wyniku mogły prowadzić do różnych ocen w trzech obszarach kontroli, ponieważ uśrednienie zachowuje poziom łączny i pomija profil ocen składowych.
+
+Mediana udziału samodzielnych poprawnych rozwiązań wynosi 87,5\%, a górny kwartyl 100\%. Przy tak ograniczonej skali i dużej liczbie powtórzeń zastosowano rangi średnie dla obserwacji związanych. Różnica między średnią i medianą odstępu od poprzedniej lekcji odzwierciedla prawostronną asymetrię. Pełne rozkłady punktowe i statystyki dla wszystkich pól liczbowych udostępniono w załącznikach.
+
+\section{Zależności w danych}
+Rozkład wyników kontroli przedstawiono na rys.~1, a korelacje predyktorów z wynikiem na rys.~2.
+\par\addvspace{\objectspacing}
+\noindent\begin{minipage}{\linewidth}\centering
+\resizebox{.81\linewidth}{!}{\input{wyniki/rozklad_kontroli.tex}}\par\vspace{10pt}
+{\small Rys. 1. Rozkład średnich wyników późniejszej kontroli wiedzy.}\par
+\end{minipage}\par\addvspace{10pt}
+\noindent\begin{minipage}{\linewidth}\centering
+\resizebox{.85\linewidth}{!}{\input{wyniki/korelacje_kontrola.tex}}\par\vspace{10pt}
+{\small Rys. 2. Korelacje rang Spearmana predyktorów z wynikiem kontroli.}
+\end{minipage}\par\addvspace{\objectspacing}
+
+Najsilniejszą dodatnią zależność odnotowano dla udziału poprawnych samodzielnych rozwiązań ($\rho=0{,}620$), a następnie dla ocen zrozumienia ($\rho=0{,}483$) i samodzielności ($\rho=0{,}482$) wystawianych przez nauczyciela. Związek udziału samodzielnych rozwiązań z wynikiem pozostał dodatni po odjęciu od wartości obu zmiennych odpowiednich średnich dla danego ucznia ($\rho=0{,}522$). Odstęp od poprzedniej lekcji korelował z wynikiem ujemnie ($\rho=-0{,}219$).
+
+Korelacja Spearmana opisuje zgodność uporządkowania obserwacji i jest przydatna przy porządkowej skali ocen. Korelacja dla całej próby łączy różnice między uczniami ze zmianami między lekcjami tej samej osoby. Centrowanie względem średniej ucznia przybliża odpowiedź na pytanie, czy lekcja z ponadprzeciętnym udziałem samodzielnych rozwiązań wiąże się z ponadprzeciętnym wynikiem kontroli u tej samej osoby. Spadek współczynnika z 0,620 do 0,522 pokazuje, że wielkość związku zależy od poziomu analizy.
+
+Między samooceną zrozumienia a oceną zrozumienia przez nauczyciela uzyskano $\rho=0{,}586$, a między ocenami aktywności i zaangażowania $\rho=0{,}368$. Zależności te wskazują, że część cech opisuje wspólną zmienność. Pełną macierz zamieszczono w załączonym pliku CSV.
+
+\section{Model i walidacja}
+Pierwszym modelem była regresja grzbietowa z karą L2 oraz ustaloną wartością parametru $\alpha=1$. Model minimalizuje $\sum_{i\in T}(y_i-b-\boldsymbol{z}_i^\top\boldsymbol{\beta})^2 + \alpha\sum_j\beta_j^2$, gdzie $T$ oznacza część treningową, $y_i$ wynik kontroli, a $\boldsymbol{z}_i$ wektor standaryzowanych cech. Wyraz wolny $b$ jest średnią treningową. Model wykorzystuje 15 cech dostępnych na koniec lekcji. Oceny porządkowe zapisano liczbowo, przyjmując w modelu jednakowe odstępy między stopniami skali. Wśród danych wejściowych znalazły się m.in. liczba zadań oraz udział poprawnych samodzielnych rozwiązań obliczony z liczebności. Identyfikatory, data oraz późniejsze pomiary kontrolne i ich pochodne znajdują się poza zbiorem predyktorów.
+
+Zastosowano pięciokrotną walidację grupową. W każdym podziale wszystkie lekcje danej osoby trafiały do jednej części. Części testowe obejmowały od 214 do 243 lekcji od 3–4 uczniów. Parametry standaryzacji i uzupełniania medianą dopasowywano w części treningowej. Model odniesienia przewidywał średni wynik obliczony na tej samej części treningowej.
+
+\par\addvspace{\objectspacing}
+\noindent\begin{minipage}{\linewidth}\centering
+{\fontsize{10}{12}\selectfont Tabela 2. Średnie arytmetyczne miar z pięciu części testowych.\par}\smallskip
+\fontsize{10}{12}\selectfont
+\begin{tabular}{lrrr}
+\toprule
+Model & MAE [pkt] & RMSE [pkt] & $R^2$ \\
+\midrule
+Średnia treningowa & 0,682 & 0,845 & \(-0{,}072\) \\
+Regresja grzbietowa & 0,453 & 0,574 & 0,502 \\
+\bottomrule
+\end{tabular}
+
+\end{minipage}\par\addvspace{\objectspacing}
+
+Jak pokazano w tabeli~2, regresja grzbietowa obniżyła średni MAE o około 34\% i osiągnęła lepszy wynik od modelu odniesienia w każdym podziale. MAE wahał się od 0,375 do 0,531 pkt, a $R^2$ od 0,403 do 0,593. Rozrzut miar pokazuje, że jakość predykcji zależała od składu grupy testowej.
+
+MAE wyraża typową wielkość bezwzględnego błędu w punktach kontroli, a RMSE silniej waży duże pomyłki. Spadek obu miar względem średniej treningowej wskazuje, że cechy z lekcji poprawiały prognozę także przy uwzględnieniu większych błędów. Ujemne średnie $R^2$ modelu odniesienia jest zgodne z tym, że średnia z treningu może odbiegać od średniej w grupie testowej. Wynik zbiorczy nadaje każdemu podziałowi równą wagę, mimo że liczba lekcji w podziałach jest różna.
+
+\subsection{Konstrukcja podziałów i interpretacja błędu}
+Uczniów posortowano według liczby lekcji, od największej do najmniejszej. Każdego przypisano do części o najmniejszej liczbie wierszy. Każda lekcja była oceniona raz w części testowej, przy czym związane z tym samym uczniem lekcje trafiały do niej razem. Na każdej iteracji model uczono na czterech częściach. Standaryzacja polegała na odjęciu średniej treningowej i podzieleniu przez odchylenie standardowe obliczone dla części treningowej. Wartość kary ustalono przed porównaniem. Układ równań normalnych rozwiązano metodą Cholesky’ego.
+
+Dla wartości rzeczywistej $y_i$, prognozy $\hat{y}_i$ oraz zbioru testowego o liczności $m$ miary mają postać
+\[
+\mathrm{MAE}=\frac{1}{m}\sum_i |y_i-\hat{y}_i|,
+\qquad
+\mathrm{RMSE}=\sqrt{\frac{1}{m}\sum_i (y_i-\hat{y}_i)^2},
+\qquad
+R^2=1-\frac{\sum_i (y_i-\hat{y}_i)^2}{\sum_i (y_i-\bar{y}_{\mathrm{test}})^2}.
+\]
+MAE i RMSE mają jednostkę wyniku kontroli. Współczynnik $R^2$ odnosi sumę kwadratów błędów do zmienności wyniku w danej części testowej. W raportowanym porównaniu miary są obliczane dla każdego podziału, po czym uśredniane z jednakową wagą podziałów.
+
+\subsection{Wkład samooceny ucznia}
+W dodatkowym eksperymencie porównano pełny model z modelem korzystającym z dziesięciu cech. Z drugiego modelu wyłączono samooceny zrozumienia, satysfakcji, gotowości, energii i zapamiętania. Dla obu wariantów zachowano ten sam cel liczbowy, parametr kary i podziały grupowe. Różnica MAE obliczona jako błąd wariantu bez samoocen minus błąd pełnego modelu wyniosła kolejno $+0{,}0108$, $+0{,}0060$, $-0{,}0082$, $+0{,}0060$ i $-0{,}0083$ pkt. Zmiana znaku pomiędzy podziałami uzasadnia ostrożność przy ocenie uśrednionej poprawy.
+
+\section{Wnioski}
+\textbf{H1. Samodzielność.} Związki obu wskaźników samodzielności z wynikiem kontroli były dodatnie także po centrowaniu w obrębie ucznia. Stanowi to wstępne wsparcie dla hipotezy w części dotyczącej wyniku liczbowego.
+
+\textbf{H2. Samoocena.} Samoocena zrozumienia miała dodatnią korelację z późniejszą kontrolą ($\rho=0{,}405$, po centrowaniu $\rho=0{,}282$). Po pominięciu pięciu samoocen średni MAE wzrósł z 0,4533 do 0,4546 pkt. Pełny model miał niższy MAE w trzech z pięciu podziałów. Na tej próbie przyrost jakości był mały i zmienny między podziałami.
+
+\textbf{H3 i H4.} Współzależność cech uzasadnia sprawdzenie PCA (H3). Stabilność rankingu cech (H4) zostanie oceniona przy porównaniu modeli. Wyniki z etapu połówkowego odnoszą się do danych obserwacyjnych od 18 uczniów. Oszacowane zależności mają charakter predykcyjny.
+
+Pięć podziałów wykorzystuje różne grupy testowe, ale części treningowe częściowo się pokrywają. Rozrzut błędów traktuje się więc jako opis wrażliwości na skład próby. Przy 18 uczniach pojedyncza osoba z nietypową historią zajęć może zauważalnie wpłynąć na wynik części testowej. Dalsza ocena powinna uwzględnić błędy według uczniów oraz sprawdzić, czy na jakość prognoz wpływają długie przerwy w zajęciach.
+
+\subsection{Ograniczenia interpretacji}
+Próba obejmuje 18 osób z wieloma obserwacjami dla każdej z nich. Liczba lekcji wyznacza liczbę wierszy używanych do dopasowania, natomiast zróżnicowanie między osobami zależy od liczby i charakterystyki uczniów. Dodatkowo część wskaźników wprowadza nauczyciel, a samooceny mogą zależeć od indywidualnego sposobu używania skali. Korelacje opisują współwystępowanie wyników, a obserwacyjny charakter badania pozostawia możliwość wpływu trudności materiału i poziomu wyjściowego ucznia.
+
+Walidacja grupowa mierzy jakość prognozy dla osoby pominiętej przy uczeniu w obrębie dostępnego zbioru. Ocena działania w późniejszym okresie wymaga osobnego podziału chronologicznego oraz informacji o czasie pomiędzy lekcją i pomiarem kontrolnym. Pole \field{days_since_last_lesson} dotyczy odstępu od poprzedniej lekcji. Utrzymanie efektu zapisane w polu binarnym pozostaje osobnym zadaniem, którego interpretacja zależy od opisu reguły przypisywania klas.
+
+\section{Planowane dalsze działania}
+\begin{enumerate}
+\item \textbf{Porównanie i dostrojenie modeli.} Regresja grzbietowa posłuży jako punkt odniesienia dla modelu drzewiastego. Hiperparametry zostaną dobrane w wewnętrznej walidacji grupowej, a MAE, RMSE i $R^2$ porównane na tych samych zewnętrznych podziałach według uczniów.
+\item \textbf{Ocena wkładu cech i redukcji wymiarowości.} Porównanie wariantów z samooceną oraz bez niej zostanie powtórzone dla dostrojonych modeli. Przydatność PCA będzie oceniona na podstawie wyników predykcji, a stabilność rankingu cech przez porównanie wyników między podziałami.
+\item \textbf{Weryfikacja etykiety binarnej.} Po ustaleniu reguły przypisania etykiety utrzymania efektu zostanie oceniona możliwość przeprowadzenia klasyfikacji z uwzględnieniem nierównowagi klas.
+\end{enumerate}
+\appendix
+\section{Wyniki walidacji w poszczególnych podziałach}
+Tabela~3 przedstawia błędy obu modeli na pięciu częściach testowych.
+\par\addvspace{\objectspacing}
+\noindent\begin{minipage}{\linewidth}\centering
+{\fontsize{10}{12}\selectfont Tabela 3. Wyniki modeli w poszczególnych częściach testowych.\par}\smallskip
+\fontsize{10}{12}\selectfont
+\begin{tabular}{rrrrrr}
+\toprule
+Podział & Lekcje & Uczniowie & MAE odniesienia & MAE regresji & $R^2$ regresji \\
+\midrule
+1 & 224 & 3 & 0,739 & 0,468 & 0,593 \\
+2 & 243 & 4 & 0,649 & 0,409 & 0,485 \\
+3 & 237 & 4 & 0,626 & 0,375 & 0,472 \\
+4 & 243 & 4 & 0,696 & 0,483 & 0,556 \\
+5 & 214 & 3 & 0,698 & 0,531 & 0,403 \\
+\bottomrule
+\end{tabular}
+
+\end{minipage}\par\addvspace{\objectspacing}
+
+\section{Załączone pliki}
+\begin{itemize}
+\item \field{dane/baza_lekcji.csv} — autorska baza danych wykorzystana w analizie.
+\item \field{analiza.cpp} i \field{README.md} — kod C++20 i instrukcja odtworzenia analizy.
+\item \field{wyniki/audyt.csv}, \field{wyniki/rozklady.csv}, \field{wyniki/klasy.csv} — kontrole jakości, statystyki opisowe i liczebności etykiet.
+\item \field{wyniki/korelacje.csv}, \field{wyniki/korelacje_po_centrowaniu.csv} — macierz korelacji rang oraz związki z wynikiem po odjęciu średnich ucznia.
+\item \field{wyniki/walidacja.csv} i \field{wyniki/samoocena.csv} — wyniki per podział, w tym porównanie cech samooceny.
+\item \field{wyniki/liczebnosci.csv} — rozkłady empiryczne zmiennych liczbowych.
+\item Wykres rozkładu \field{wyniki/rozklad_kontroli.tex} \newline Wykres korelacji \field{wyniki/korelacje_kontrola.tex}.
+\end{itemize}
+
+\subsection{Dane wejściowe i materiały kursu}
+\begin{enumerate}[label={[\arabic*]}]
+\item J. Budziszewska, autorska baza lekcji, \field{dane/baza_lekcji.csv}.
+\item Konspekt zespołu. \newline \emph{Modelowanie i predykcja efektów indywidualnych zajęć edukacyjnych}.
+\item M. Ochman, „Metody analizy i eksploracji danych. Projekt. Wprowadzenie do kursu”, 6 października 2026 r., slajdy 5 i 13.
+\end{enumerate}
+\end{document}
